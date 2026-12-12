@@ -1,4 +1,4 @@
-import { db, save, wFmt, suggest, sessionOn, dayStatus, metric, sessionsSorted, toDisp, fromDisp, unit } from './store.js';
+import { db, save, wFmt, suggest, sessionOn, extrasOn, dayStatus, metric, sessionsSorted, toDisp, fromDisp, unit, remainingOf, sessionName, durationOf } from './store.js';
 import { PLAN, MODES, CARDIO_NAMES } from './data.js';
 import { esc, fmtTime, todayStr, addDays, weekday, fmtDate, parseYmd, ymd } from './util.js';
 import { go, render, state } from './app.js';
@@ -7,6 +7,7 @@ import { icon } from './icons.js';
 
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MODE_ICON = { full: 'dumbbell', hotel: 'hotel', body: 'body' };
+const leftStr = r => [r.lifts.length ? `${r.lifts.length} lift${r.lifts.length > 1 ? 's' : ''}` : '', r.cardio ? 'cardio' : ''].filter(Boolean).join(' + ');
 const mondayOf = d => addDays(d, -((weekday(d) + 6) % 7));
 
 function weekStrip() {
@@ -37,12 +38,13 @@ export function todayView() {
   const t = todayStr(), plan = PLAN[weekday(t)];
   let main;
   if (db.active) {
-    main = `<div class="card"><h2>${PLAN[db.active.day].name} in progress</h2>
+    main = `<div class="card"><h2>${esc(db.active.name)}${db.active.continueOf ? ' (continued)' : ''} in progress</h2>
       <p class="muted">Started ${new Date(db.active.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
       <button class="btn primary" data-act="go-workout">Resume workout</button></div>`;
   } else if (sessionOn(t)) {
-    const s = sessionOn(t);
-    main = `<div class="card"><h2>${PLAN[s.day].name} done <span class="ok">✓</span></h2>
+    const s = sessionOn(t), rem = remainingOf(s);
+    main = `<div class="card"><h2>${PLAN[s.day].name} ${rem ? 'partly done' : 'done <span class="ok">✓</span>'}</h2>
+      ${rem ? `<p class="muted">${leftStr(rem)} left</p><button class="btn primary" data-act="continue" data-id="${s.id}">Continue workout</button>` : ''}
       <button class="btn" data-act="open-session" data-id="${s.id}">View summary</button></div>`;
   } else if (!plan) {
     main = '<div class="card"><h2>Recover</h2><p class="muted">Recover, eat, sleep. Back at it Monday.</p></div>';
@@ -54,9 +56,16 @@ export function todayView() {
   for (let d = mon; d < t; d = addDays(d, 1)) if (dayStatus(d) === 'missed') missed.push(d);
   const makeups = !db.active && missed.length ? `<h3>Missed this week</h3><div class="list">${missed.map(d =>
     `<div class="row"><span>${fmtDate(d, { weekday: 'long' })} · ${PLAN[weekday(d)].name}</span><button class="chip" data-act="open-mode" data-date="${d}">Make up</button></div>`).join('')}</div>` : '';
+  const unfinished = [];
+  for (let d = mon; d < t; d = addDays(d, 1)) { const s = sessionOn(d); if (remainingOf(s)) unfinished.push(s); }
+  const cont = !db.active && unfinished.length ? `<h3>Unfinished this week</h3><div class="list">${unfinished.map(s =>
+    `<div class="row"><span>${fmtDate(s.date, { weekday: 'long' })} · ${PLAN[s.day].name}<br><small class="muted">${leftStr(remainingOf(s))} left</small></span><button class="chip" data-act="continue" data-id="${s.id}">Continue</button></div>`).join('')}</div>` : '';
+  const extras = extrasOn(t).map(s => `<button class="row link" data-act="open-session" data-id="${s.id}"><span>${esc(s.name)} <span class="ok">✓</span></span><span>›</span></button>`).join('');
+  const custom = db.active ? '' : `<h3>Extra workout</h3>${extras ? `<div class="list">${extras}</div>` : ''}
+    <button class="btn" data-act="plan">${icon("plus")} ${db.draft?.items?.length || db.draft?.cardio ? 'Continue planning your custom workout' : 'Plan a custom workout'}</button>`;
   return `<p class="eyebrow">${fmtDate(t, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     <h1>${plan ? 'Today' : 'Rest day'}</h1>
-    ${weekStrip()}${main}${makeups}`;
+    ${weekStrip()}${main}${cont}${makeups}${custom}`;
 }
 
 export function modeSheet() {
@@ -69,6 +78,7 @@ export function modeSheet() {
 export function sessionView({ id, fresh }) {
   const s = db.sessions.find(x => x.id === id);
   if (!s) return '<p>Session not found.</p>';
+  const rem = !db.active && remainingOf(s);
   const prior = sessionsSorted().filter(x => x.endedAt < s.endedAt);
   const volume = s.exercises.filter(e => e.target.unit !== 'm').reduce((n, e) => n + e.sets.reduce((m, st) => m + st.w * st.r, 0), 0);
   const prs = [], next = [];
@@ -85,9 +95,10 @@ export function sessionView({ id, fresh }) {
     ${c.jogMph ? `<div class="row"><span>Jog speed</span><span>${c.jogMph} mph</span></div>` : ''}
     ${c.kind === 'hyrox' || c.kind === 'row' ? c.log.map(l => `<div class="row"><span>${esc(l.label)}</span><span>${fmtTime(l.sec)}</span></div>`).join('') : ''}</div>` : '';
   return `${fresh ? '' : '<button class="btn ghost back" data-act="back">‹ Back</button>'}
-    <h1>${PLAN[s.day].name}${fresh ? ' done' : ''}</h1>
-    <p class="muted">${fmtDate(s.date, { weekday: 'long', month: 'short', day: 'numeric' })} · ${MODES[s.mode].name}</p>
-    <div class="stats"><div><span>Time</span><b>${fmtTime((s.endedAt - s.startedAt) / 1000)}</b></div>
+    <h1>${esc(sessionName(s))}${fresh ? ' done' : ''}</h1>
+    <p class="muted">${fmtDate(s.date, { weekday: 'long', month: 'short', day: 'numeric' })} · ${s.custom ? 'Extra workout' : MODES[s.mode].name}</p>
+    ${rem ? `<div class="card"><p class="eyebrow">Not finished</p><p>${leftStr(rem)} left</p><button class="btn primary" data-act="continue" data-id="${s.id}">Continue workout</button></div>` : ''}
+    <div class="stats"><div><span>Time</span><b>${fmtTime(durationOf(s))}</b></div>
       <div><span>Volume</span><b>${Math.round(toDisp(volume)).toLocaleString()} ${unit()}</b></div></div>
     ${prs.length ? `<h3>Personal records</h3><div class="list">${prs.join('')}</div>` : ''}
     ${next.length ? `<h3>Next time</h3><div class="list">${next.join('')}</div>` : ''}
@@ -116,7 +127,7 @@ export function calendarView() {
       <h1>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h1>
       <button class="icon" data-act="cal" data-m="${shift(1)}">›</button></div>
     <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}${cells.join('')}</div>
-    <div class="legend"><span><i class="dot done"></i>Done</span><span><i class="dot done travel"></i>Hotel / bodyweight</span><span><i class="dot missed"></i>Missed</span></div>
+    <div class="legend"><span><i class="dot done"></i>Done</span><span><i class="dot done travel"></i>Hotel / bodyweight</span><span><i class="dot missed"></i>Missed</span><span><i class="dot done partial"></i>Unfinished</span><span><i class="dot extra-key"></i>Extra workout</span></div>
     <div class="stats"><div><span>This month</span><b>${done} of ${planned}</b></div><div><span>Streak</span><b>${streak()} in a row</b></div></div>
     <p class="muted small">Tap a completed day to see that session.</p>`;
 }

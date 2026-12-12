@@ -19,7 +19,7 @@ export function intervalsForm() {
 }
 
 export function cardioSetupView() {
-  const a = A(), kind = PLAN[a.day].cardio, phases = cardioPhases(kind, a.mode, db.intervals);
+  const a = A(), kind = a.cardioKind, phases = cardioPhases(kind, a.mode, db.intervals);
   const total = totalOf(phases);
   const body = kind === 'intervals'
     ? `${intervalsForm()}<p class="muted small">Changes are saved as your new default.</p>`
@@ -92,7 +92,7 @@ export function cardioTick(now) {
 export const cardioActions = {
   'c-start': () => {
     unlockAudio();
-    const a = A(), kind = PLAN[a.day].cardio;
+    const a = A(), kind = a.cardioKind;
     a.cardio = {
       kind, name: CARDIO_NAMES[kind], phases: cardioPhases(kind, a.mode, db.intervals),
       idx: 0, phaseStart: Date.now(), pausedAt: null, log: [], iv: structuredClone(db.intervals),

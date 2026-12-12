@@ -1,9 +1,9 @@
 // Bump VERSION on each deploy so phones pick up the new files.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'js/app.js', 'js/data.js', 'js/util.js', 'js/store.js', 'js/audio.js',
-  'js/workout.js', 'js/cardio.js', 'js/home.js', 'js/stats.js', 'js/settings.js', 'js/icons.js', 'js/demo.js',
+  'js/workout.js', 'js/cardio.js', 'js/home.js', 'js/stats.js', 'js/settings.js', 'js/icons.js', 'js/demo.js', 'js/plan.js', 'js/progress.js',
 ];
 
 self.addEventListener('install', e => {

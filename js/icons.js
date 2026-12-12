@@ -10,6 +10,7 @@ const P = {
   hotel: '<path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-5h6v5M8 10h2M14 10h2"/>',
   body: '<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6M8.5 21l3.5-6 3.5 6"/>',
   play: '<path d="M7 4v16l13-8z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
 };
 

@@ -87,7 +87,10 @@ export function loadDemo(screen, theme, state) {
     }
     case 'summary': state.route = 'session'; state.params = { id: db.sessions.filter(x => x.exercises.some(e => e.id === 'barbell-bench-press')).pop().id, fresh: true }; break;
     case 'calendar': state.tab = 'calendar'; break;
-    case 'progress': state.tab = 'progress'; state.prog = 'barbell-bench-press'; break;
+    case 'progress': state.tab = 'progress'; break;
+    case 'progress-detail': state.tab = 'progress'; state.prog = 'barbell-bench-press'; break;
+    case 'plan': state.route = 'plan'; db.draft = { name: 'Arms and abs', cardio: 'bike', items: ['EZ-bar curls', 'Hammer curls', 'Triceps rope pushdown', 'Cable crunches'].map(n => ({ name: n, sets: 3, repMin: 10, repMax: 12, rest: 60 })) }; break;
+    case 'unfinished': { const last = db.sessions[db.sessions.length - 1]; last.exercises = last.exercises.slice(0, 3); last.cardio = null; break; }
     case 'weight': state.tab = 'weight'; break;
     case 'settings': state.tab = 'settings'; break;
     default: break;

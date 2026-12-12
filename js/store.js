@@ -1,4 +1,4 @@
-import { DEFAULT_INTERVALS } from './data.js';
+import { DEFAULT_INTERVALS, PLAN } from './data.js';
 import { todayStr, weekday } from './util.js';
 
 const KEY = 'workout.v1';
@@ -48,11 +48,26 @@ export const wFmt = lb => (lb ? `${toDisp(lb)} ${unit()}` : 'BW');
 
 const byTime = (a, b) => a.endedAt - b.endedAt;
 export const sessionsSorted = () => [...db.sessions].sort(byTime);
-export const sessionOn = date => db.sessions.find(s => s.date === date);
+// Planned split session for a date; impromptu sessions never count toward the split.
+export const sessionOn = date => db.sessions.find(s => s.date === date && !s.custom);
+export const extrasOn = date => db.sessions.filter(s => s.date === date && s.custom);
+export const sessionName = s => s.name || PLAN[s.day].name;
+export const durationOf = s => s.durationSec ?? Math.round((s.endedAt - s.startedAt) / 1000);
+
+// What's left of a planned day: unfinished lifts and whether cardio was skipped; null when complete.
+export function remainingOf(s) {
+  if (!s || s.custom) return null;
+  const lifts = PLAN[s.day].lifts.filter(def => {
+    const e = s.exercises.find(x => x.baseId === def.id);
+    return !e || e.sets.length < def.sets;
+  });
+  const cardio = !s.cardio;
+  return lifts.length || cardio ? { lifts, cardio } : null;
+}
 
 export function setsHistory(id) {
   return sessionsSorted().flatMap(s => s.exercises.filter(e => e.id === id && e.sets.length)
-    .map(e => ({ date: s.date, endedAt: s.endedAt, sets: e.sets, name: e.name, target: e.target })));
+    .map(e => ({ date: s.date, endedAt: s.endedAt, mode: s.mode, custom: !!s.custom, sets: e.sets, name: e.name, target: e.target })));
 }
 
 export const e1rm = (w, r) => w * (1 + r / 30);
@@ -76,11 +91,12 @@ export function suggest(id, target) {
 }
 
 export function dayStatus(date) {
+  const extra = extrasOn(date).length ? ' extra' : '';
   const s = sessionOn(date);
-  if (s) return s.mode === 'full' ? 'done' : 'done travel';
-  if (weekday(date) === 0) return 'rest';
+  if (s) return (s.mode === 'full' ? 'done' : 'done travel') + (remainingOf(s) ? ' partial' : '') + extra;
+  if (weekday(date) === 0) return 'rest' + extra;
   const t = todayStr();
-  if (date === t) return 'today';
-  if (date < t && db.settings.startDate && date >= db.settings.startDate) return 'missed';
-  return 'future';
+  if (date === t) return 'today' + extra;
+  if (date < t && db.settings.startDate && date >= db.settings.startDate) return 'missed' + extra;
+  return 'future' + extra;
 }
