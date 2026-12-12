@@ -3,29 +3,34 @@ import { PLAN, MODES, CARDIO_NAMES } from './data.js';
 import { esc, fmtTime, todayStr, addDays, weekday, fmtDate, parseYmd, ymd } from './util.js';
 import { go, render, state } from './app.js';
 import { startWorkout, targetStr } from './workout.js';
+import { icon } from './icons.js';
 
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const MODE_ICON = { full: 'dumbbell', hotel: 'hotel', body: 'body' };
 const mondayOf = d => addDays(d, -((weekday(d) + 6) % 7));
 
 function weekStrip() {
   const mon = mondayOf(todayStr());
   return `<div class="week">${[0, 1, 2, 3, 4, 5, 6].map(i => {
     const d = addDays(mon, i);
-    return `<div class="dot ${dayStatus(d)}">${DOW[weekday(d)]}</div>`;
+    return `<div class="wd">${DOW[weekday(d)]}<div class="dot ${dayStatus(d)}">${Number(d.slice(8))}</div></div>`;
   }).join('')}</div>`;
 }
 
 function planCard(date) {
   const plan = PLAN[weekday(date)];
-  const lifts = plan.lifts.map(def => {
+  const sets = plan.lifts.reduce((n, l) => n + l.sets, 0);
+  const lifts = plan.lifts.map((def, i) => {
     const s = suggest(def.id, def);
-    const w = s.w ? `${wFmt(s.w)}${s.up ? ' ↑' : ''}` : '';
-    return `<div class="row"><span>${esc(def.name)}</span><span class="muted">${targetStr(def)}${w ? ` · ${w}` : ''}</span></div>`;
+    const w = s.w ? `${wFmt(s.w)}${s.up ? '<small>↑ up</small>' : ''}` : '';
+    return `<div class="ex-row"><div class="n">${i + 1}</div><div class="t"><b>${esc(def.name)}</b><span>${targetStr(def)}</span></div><div class="w">${w}</div></div>`;
   }).join('');
-  return `<div class="card">
-    <h2>${plan.name} · ${plan.focus.toLowerCase()}</h2>
-    <div class="list">${lifts}<div class="row"><span>${CARDIO_NAMES[plan.cardio]}</span><span class="muted">cardio</span></div></div>
-    <button class="btn primary" data-act="open-mode" data-date="${date}">Begin workout</button></div>`;
+  return `<div class="hero">
+    <p class="eyebrow">${plan.focus} day</p>
+    <h1>${plan.name}</h1>
+    <div class="hero-stats"><div><span>Lifts</span><b>${plan.lifts.length}</b></div><div><span>Sets</span><b>${sets}</b></div><div><span>Cardio</span><b>${CARDIO_NAMES[plan.cardio].split(' ')[0]}</b></div></div>
+    <div class="list">${lifts}<div class="ex-row cardio"><div class="n">${icon('play')}</div><div class="t"><b>${CARDIO_NAMES[plan.cardio]}</b><span>After lifts</span></div></div></div>
+    <button class="btn primary" data-act="open-mode" data-date="${date}">${icon('play')} Begin workout</button></div>`;
 }
 
 export function todayView() {
@@ -40,7 +45,7 @@ export function todayView() {
     main = `<div class="card"><h2>${PLAN[s.day].name} done <span class="ok">✓</span></h2>
       <button class="btn" data-act="open-session" data-id="${s.id}">View summary</button></div>`;
   } else if (!plan) {
-    main = '<div class="card"><h2>Rest day</h2><p class="muted">Recover, eat, sleep. Back at it Monday.</p></div>';
+    main = '<div class="card"><h2>Recover</h2><p class="muted">Recover, eat, sleep. Back at it Monday.</p></div>';
   } else {
     main = planCard(t);
   }
@@ -49,7 +54,8 @@ export function todayView() {
   for (let d = mon; d < t; d = addDays(d, 1)) if (dayStatus(d) === 'missed') missed.push(d);
   const makeups = !db.active && missed.length ? `<h3>Missed this week</h3><div class="list">${missed.map(d =>
     `<div class="row"><span>${fmtDate(d, { weekday: 'long' })} · ${PLAN[weekday(d)].name}</span><button class="chip" data-act="open-mode" data-date="${d}">Make up</button></div>`).join('')}</div>` : '';
-  return `<p class="muted">${fmtDate(t, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+  return `<p class="eyebrow">${fmtDate(t, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    <h1>${plan ? 'Today' : 'Rest day'}</h1>
     ${weekStrip()}${main}${makeups}`;
 }
 
@@ -57,7 +63,7 @@ export function modeSheet() {
   const d = state.sheetParams.date;
   const label = d === todayStr() ? '' : ` · ${fmtDate(d, { weekday: 'long' })}`;
   return `<h2>Where are you training?${label}</h2>
-    ${Object.entries(MODES).map(([k, m]) => `<button class="opt" data-act="start-workout" data-mode="${k}"><span>${m.name}</span><span class="muted">${m.desc}</span></button>`).join('')}`;
+    ${Object.entries(MODES).map(([k, m]) => `<button class="opt" data-act="start-workout" data-mode="${k}"><span class="oi">${icon(MODE_ICON[k])}</span><span class="ot">${m.name}<small>${m.desc}</small></span></button>`).join('')}`;
 }
 
 export function sessionView({ id, fresh }) {

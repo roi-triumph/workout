@@ -5,6 +5,7 @@ import * as H from './home.js';
 import * as S from './stats.js';
 import * as P from './settings.js';
 import { keepAwake } from './audio.js';
+import { icon } from './icons.js';
 
 export const state = { tab: 'today', route: null, params: {}, sheet: null, sheetParams: {} };
 
@@ -14,9 +15,9 @@ export function go(tab, route = null, params = {}) {
   window.scrollTo(0, 0);
 }
 
-const TABS = [['today', 'Today', '◉'], ['calendar', 'Calendar', '▦'], ['progress', 'Progress', '↗'], ['weight', 'Weight', '⚖'], ['settings', 'Settings', '⚙']];
+const TABS = [['today', 'Today', 'home'], ['calendar', 'Calendar', 'calendar'], ['progress', 'Progress', 'chart'], ['weight', 'Weight', 'scale'], ['settings', 'Settings', 'gear']];
 const tabBar = () => `<nav class="tabs">${TABS.map(([k, l, i]) =>
-  `<button class="${state.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><b>${i}</b>${l}</button>`).join('')}</nav>`;
+  `<button class="${state.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${icon(i)}${l}</button>`).join('')}</nav>`;
 
 const SHEETS = { mode: H.modeSheet, swap: W.swapSheet, quit: W.quitSheet };
 const VIEWS = { today: H.todayView, calendar: H.calendarView, progress: S.progressView, weight: S.weightView, settings: P.settingsView };
