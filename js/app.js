@@ -6,6 +6,7 @@ import * as S from './stats.js';
 import * as P from './settings.js';
 import { keepAwake } from './audio.js';
 import { icon } from './icons.js';
+import { loadDemo } from './demo.js';
 
 export const state = { tab: 'today', route: null, params: {}, sheet: null, sheetParams: {} };
 
@@ -23,6 +24,7 @@ const SHEETS = { mode: H.modeSheet, swap: W.swapSheet, quit: W.quitSheet };
 const VIEWS = { today: H.todayView, calendar: H.calendarView, progress: S.progressView, weight: S.weightView, settings: P.settingsView };
 
 export function render() {
+  document.documentElement.dataset.theme = db.settings.theme;
   let main, tabs = true;
   if (!db.settings.setupDone || state.route === 'setup') { main = H.setupView(); tabs = db.settings.setupDone; }
   else if (state.route === 'workout' && db.active) { main = W.workoutView(); tabs = false; }
@@ -54,7 +56,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && db.active && state.route === 'workout') { keepAwake(true); W.tick(); }
 });
 
-if (db.active) state.route = 'workout';
+const qs = new URLSearchParams(location.search);
+if (qs.has('demo')) loadDemo(qs.get('demo'), qs.get('theme'), state);
+else if (db.active) state.route = 'workout';
 render();
 setInterval(W.tick, 250);
 

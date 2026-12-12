@@ -15,8 +15,15 @@ export const targetStr = t => `${t.sets} × ${repRange(t)}`;
 
 export function startWorkout(date, mode) {
   unlockAudio();
+  db.active = buildActive(date, mode);
+  save();
+  keepAwake(true);
+  go('today', 'workout');
+}
+
+export function buildActive(date, mode) {
   const day = weekday(date);
-  db.active = {
+  return {
     date, day, mode, startedAt: Date.now(), readyAt: Date.now(), exIdx: 0, phase: 'ready',
     exercises: PLAN[day].lifts.map(def => {
       const l = liftFor(def, mode);
@@ -26,9 +33,6 @@ export function startWorkout(date, mode) {
       };
     }),
   };
-  save();
-  keepAwake(true);
-  go('today', 'workout');
 }
 
 export function workoutView() {

@@ -6,7 +6,7 @@ const KEY = 'workout.v1';
 function blank() {
   return {
     version: 1,
-    settings: { unit: 'lb', goalLb: null, incLb: 5, sound: true, setupDone: false, startDate: null },
+    settings: { unit: 'lb', theme: 'volt', goalLb: null, incLb: 5, sound: true, setupDone: false, startDate: null },
     startWeights: {},
     sessions: [],
     weights: [],
@@ -29,7 +29,10 @@ function load() {
 }
 
 export let db = load();
-export const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+let demo = false;
+// Demo data lives in memory only so it never touches real saved workouts.
+export const save = () => { if (!demo) localStorage.setItem(KEY, JSON.stringify(db)); };
+export function useDemo(d) { demo = true; db = normalize(d); }
 export function replaceDb(d) { db = normalize(d); save(); }
 export function resetDb() { db = blank(); save(); }
 export const isValidBackup = d => d && d.version === 1 && Array.isArray(d.sessions) && Array.isArray(d.weights);

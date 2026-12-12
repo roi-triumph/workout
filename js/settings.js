@@ -9,6 +9,7 @@ export function settingsView() {
   const last = db.lastBackup ? `Last backup ${db.lastBackup}` : 'No backup yet';
   return `<h1>Settings</h1>
     <div class="list">
+      <div class="row"><span>Theme</span>${seg('set-theme', s.theme, [['volt', 'Volt'], ['forest', 'Forest'], ['mono', 'Mono']])}</div>
       <div class="row"><span>Units</span>${seg('set-unit2', s.unit, [['lb', 'lb'], ['kg', 'kg']])}</div>
       ${s.unit === 'lb' ? `<div class="row"><span>Weight jumps</span>${seg('set-inc', String(s.incLb), [['2.5', '2.5'], ['5', '5'], ['10', '10']])}</div>` : ''}
       <div class="row"><span>Sounds</span>${seg('set-sound', String(s.sound), [['true', 'On'], ['false', 'Off']])}</div>
@@ -40,6 +41,7 @@ async function exportBackup() {
 }
 
 export const actions = {
+  'set-theme': el => { db.settings.theme = el.dataset.v; save(); render(); },
   'set-unit2': el => { db.settings.unit = el.dataset.v; save(); render(); },
   'set-inc': el => { db.settings.incLb = Number(el.dataset.v); save(); render(); },
   'set-sound': el => { db.settings.sound = el.dataset.v === 'true'; save(); render(); },

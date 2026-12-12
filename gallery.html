@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workout app · theme gallery</title>
+  <style>
+    body { margin: 0; font: 15px/1.5 -apple-system, system-ui, sans-serif; background: #e9e8e4; color: #161616; }
+    header { padding: 28px 32px 8px; }
+    h1 { margin: 0; font-size: 26px; }
+    header p { margin: 4px 0 0; color: #666; }
+    .cols { display: grid; grid-template-columns: 200px repeat(3, 300px); gap: 24px; padding: 0 32px; position: sticky; top: 0; background: #e9e8e4; z-index: 2; padding-top: 14px; padding-bottom: 10px; }
+    .cols b { font-size: 15px; }
+    section { display: grid; grid-template-columns: 200px repeat(3, 300px); gap: 24px; padding: 18px 32px; border-top: 1px solid #d6d4ce; align-items: start; }
+    .step { position: sticky; top: 60px; }
+    .step .n { font: 700 12px ui-rounded, system-ui; color: #888; letter-spacing: .06em; }
+    .step h2 { margin: 2px 0 4px; font-size: 18px; }
+    .step p { margin: 0; color: #555; font-size: 13px; }
+    .phone { width: 300px; height: 650px; border-radius: 34px; overflow: hidden; background: #000; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+    .phone > div { width: 284px; height: 634px; border-radius: 27px; overflow: hidden; position: relative; }
+    iframe { width: 375px; height: 837px; border: 0; transform: scale(.7573); transform-origin: 0 0; position: absolute; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Every screen, three themes</h1>
+    <p>The real app running on 8 weeks of sample workouts. Nothing here is saved.</p>
+  </header>
+  <div class="cols"><span></span><b>Volt</b><b>Forest</b><b>Mono</b></div>
+  <div id="g"></div>
+  <script>
+    const STEPS = [
+      ['setup', 'First launch', 'One-screen setup: units, body weight, goal, optional starting weights.'],
+      ['today', 'Today', 'Week strip, today’s plan with target weights, Begin workout.'],
+      ['mode', 'Pick where you train', 'Full gym, hotel gym or bodyweight swaps the exercises.'],
+      ['ready', 'Ready', 'Big stage timer counts up until you start the set.'],
+      ['set', 'Set in progress', 'Green timer runs while you lift. Tap End set.'],
+      ['rest', 'Rest and log', 'Rest counts down while you confirm weight, reps and difficulty.'],
+      ['swap', 'Swap an exercise', 'Gym, hotel or bodyweight version, or type your own.'],
+      ['menu', 'Workout menu', 'Leave and resume later, skip to cardio, finish or discard.'],
+      ['cardio-setup', 'Cardio setup', 'Running intervals: edit speeds, times and rounds.'],
+      ['cardio', 'Intervals running', 'Countdown per stage with speed to set and what’s next.'],
+      ['hyrox', 'Hyrox stations', 'Stopwatch per station; tap Done to move on.'],
+      ['summary', 'Summary', 'Time, volume, records and next session’s weights.'],
+      ['calendar', 'Calendar', 'Done, hotel or bodyweight, and missed days.'],
+      ['progress', 'Progress', 'Estimated 1RM chart and history per exercise.'],
+      ['weight', 'Body weight', 'Daily log, 7-day trend and goal line.'],
+      ['settings', 'Settings', 'Theme, units, weight jumps, interval defaults, backup.'],
+    ];
+    document.getElementById('g').innerHTML = STEPS.map(([id, title, desc], i) => `<section>
+      <div class="step"><div class="n">STEP ${i + 1}</div><h2>${title}</h2><p>${desc}</p></div>
+      ${['volt', 'forest', 'mono'].map(t => `<div class="phone"><div><iframe loading="lazy" src="index.html?demo=${id}&theme=${t}" title="${title} · ${t}"></iframe></div></div>`).join('')}
+    </section>`).join('');
+  </script>
+</body>
+</html>
